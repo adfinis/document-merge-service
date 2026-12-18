@@ -308,6 +308,11 @@ To convert a Docx file to PDF using the DMS you can send a `POST` request with t
 ... )
 ```
 
+By default, conversion fails if Gotenberg reports remaining PDF/A or PDF/UA
+conformance violations after remediation. Set `raise_on_residual` to `false`
+to return the generated PDF anyway. Other conversion errors still fail. This
+option is also available on the merge endpoint when `convert` is set to `pdf`.
+
 ## Maintenance / Cleanup
 
 The DMS allows REST verbs like `PATCH` and `DELETE` for updating and deleting

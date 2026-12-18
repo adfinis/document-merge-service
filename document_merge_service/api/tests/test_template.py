@@ -685,6 +685,51 @@ def test_template_merge_as_pdf(
 
 @pytest.mark.parametrize(
     "template__engine,template__template",
+    [(models.Template.DOCX_TEMPLATE, django_file("docx-template.docx"))],
+)
+@pytest.mark.parametrize(
+    "raise_on_residual,expected_status",
+    [
+        (None, status.HTTP_400_BAD_REQUEST),
+        (True, status.HTTP_400_BAD_REQUEST),
+        (False, status.HTTP_200_OK),
+    ],
+)
+def test_template_merge_remediation_residual(
+    db,
+    settings,
+    client,
+    mock_filefield_name_validation,
+    requests_mock,
+    template,
+    raise_on_residual,
+    expected_status,
+):
+    requests_mock.post(
+        f"{settings.GOTENBERG_URL}/forms/libreoffice/convert",
+        headers={"Gotenberg-Remediation-Residual": "2"},
+        content=django_file("test-pdf.pdf").read(),
+    )
+    data = {"data": {"test": "Test input"}, "convert": "pdf"}
+    if raise_on_residual is not None:
+        data["raise_on_residual"] = raise_on_residual
+
+    response = client.post(
+        reverse("template-merge", args=[template.pk]), data=data, format="json"
+    )
+
+    assert response.status_code == expected_status
+    if expected_status == status.HTTP_200_OK:
+        assert response.content[0:4] == b"%PDF"
+    else:
+        assert response.json() == [
+            f"Failed to convert {template.template.name} to a PDF: "
+            "2 PDF conformance violations remain"
+        ]
+
+
+@pytest.mark.parametrize(
+    "template__engine,template__template",
     [(models.Template.DOCX_TEMPLATE, django_file("docx-template-loopcontrols.docx"))],
 )
 def test_template_merge_jinja_extensions_docx(

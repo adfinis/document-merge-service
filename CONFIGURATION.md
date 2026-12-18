@@ -38,14 +38,20 @@ Gotenberg runs separately in a container. You can configure the connection using
 - `GOTENBERG_HOST`: Hostname of the Gotenberg service, including scheme
   (default: `http://gotenberg`)
 - `GOTENBERG_PORT`: Port of the Gotenberg service (default: `3000`)
+- `GOTENBERG_TIMEOUT`: Timeout in seconds for PDF conversion requests. This is
+  a single timeout applied to both connection and read operations (default: `30`).
 - `GOTENBERG_EXPORT_FORM_FIELDS`: Boolean, export interactive PDF form fields.
   Set to `False` to render form fields as static content (default: `True`).
 - `GOTENBERG_PDF_METADATA`: Comma-separated `Key=Value` pairs written into PDF
-  metadata. Keys are **case-sensitive** and must match the PDF spec
-  (`Author`, `Title`, `Subject`, `Creator`, `Keywords`, ...). Example in
-  `.env`: `GOTENBERG_PDF_METADATA=Author=Acme,Title=Report` (default: `{}`)
+  metadata via the Gotenberg `set-metadata` stage. Only these keys are
+  supported: `Title`, `Author`, `Subject`, `Keywords`, `Creator`, `Producer`,
+  `CreationDate`, `ModDate`. Input keys are matched case-insensitively and
+  normalized to the casing required by Gotenberg. Unsupported or duplicate keys
+  are rejected. Dates must use the PDF date format, for example
+  `D:20250101120000Z`. Example in `.env`:
+  `GOTENBERG_PDF_METADATA=Author=Acme,Title=Report` (default: `{}`)
 - `GOTENBERG_PDF_A_FORMAT`: PDF/A conformance level for generated PDF. Valid
-  values: `A1a`, `A2b`, `A3b`. If unset, no PDF/A conversion is applied.
+  values: `A1a`, `A1b`, `A2b`, `A3b`. If unset, no PDF/A conversion is applied.
   (default: `None`)
 - `GOTENBERG_PDF_UA`: Boolean, enable PDF/UA (Universal Accessibility)
   conformance for generated PDF (default: `False`)

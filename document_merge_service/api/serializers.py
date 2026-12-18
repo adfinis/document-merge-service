@@ -176,6 +176,11 @@ class TemplateMergeSerializer(serializers.Serializer):
         choices=["pdf"],
         help_text="Optionally convert result document to this type.",
     )
+    raise_on_residual = serializers.BooleanField(
+        required=False,
+        default=True,
+        help_text="Reject the PDF if conformance violations remain after remediation.",
+    )
     files = serializers.ListField(
         child=CustomFileField(write_only=True, allow_empty_file=False), required=False
     )
@@ -191,4 +196,9 @@ class ConvertSerializer(serializers.Serializer):
         required=True,
         choices=[("pdf", "PDF")],
         help_text="The target format of the conversion. Currently only 'pdf' is supported.",
+    )
+    raise_on_residual = serializers.BooleanField(
+        required=False,
+        default=True,
+        help_text="Reject the PDF if conformance violations remain after remediation.",
     )

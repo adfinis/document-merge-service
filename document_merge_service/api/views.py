@@ -56,7 +56,11 @@ class TemplateView(VisibilityViewMixin, PermissionViewMixin, viewsets.ModelViewS
         convert = serializer.data.get("convert")
 
         if convert:
-            response = FileConverter.convert(response.content, template.template.name)
+            response = FileConverter.convert(
+                response.content,
+                template.template.name,
+                raise_on_residual=serializer.validated_data["raise_on_residual"],
+            )
 
         extension = mimetypes.guess_extension(response.headers["Content-Type"])
         filename = f"{template.slug}{extension}"
@@ -94,7 +98,11 @@ class ConvertView(APIView):
                 "Incorrect file format. Only docx and odt files are supported for conversion."
             )
 
-        response = FileConverter.convert(file.read(), file.name)
+        response = FileConverter.convert(
+            file.read(),
+            file.name,
+            raise_on_residual=serializer.validated_data["raise_on_residual"],
+        )
 
         filename = f"{splitext(file.name)[0]}.pdf"
         response["Content-Disposition"] = f'attachment; filename="{filename}"'
