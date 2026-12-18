@@ -2,11 +2,13 @@ import io
 import json
 
 import pytest
+from django.core.exceptions import ImproperlyConfigured
 from django.http.multipartparser import MultiPartParser
 from django.urls import reverse
 from rest_framework import status
 
 from document_merge_service.api.data import django_file
+from document_merge_service.api.file_converter import FileConverter
 
 
 def parse_request(request):
@@ -49,7 +51,10 @@ def test_convert(
         settings.GOTENBERG_PDF_METADATA = {
             "author": "custom-test",
             "creator": "override!",
+            "CreationDate": "D:20250101120000Z",
+            "ModDate": "D:20250102120000Z",
         }
+        settings.GOTENBERG_TIMEOUT = 12.5
         settings.GOTENBERG_PDF_A_FORMAT = "A2b"
         settings.GOTENBERG_PDF_UA = True
         settings.GOTENBERG_PDF_FLATTEN = True
@@ -76,29 +81,50 @@ def test_convert(
 
     data, _ = parse_request(requests_mock.last_request)
     data = data.dict()
-    metadata = json.loads(data["metadata"])
+    assert requests_mock.last_request.timeout == (12.5 if with_options else 30)
+    stages = json.loads(data["stages"])
+    metadata = stages[0]
 
     if with_options:
         assert metadata == {
-            "CreationDate": "2026-01-16T14:43:00+00:00",
-            "Creator": "override!",
-            "ModDate": "2026-01-16T14:43:00+00:00",
-            "Author": "custom-test",
+            "op": "set-metadata",
+            "creationDate": "D:20250101120000Z",
+            "creator": "override!",
+            "modDate": "D:20250102120000Z",
+            "author": "custom-test",
         }
-        assert data["pdfa"] == "PDF/A-2b"
-        assert data["pdfua"] == "true"
-        assert data["flatten"] == "true"
+        assert stages[1] == {"op": "flatten-form"}
+        assert stages[2] == {"op": "remediate", "profile": "PDF/A-2b"}
+        assert len(stages) == 3
+        assert data["nativePdfua"] == "PDF/UA-1"
         assert data["exportFormFields"] == "false"
     else:
         assert metadata == {
-            "CreationDate": "2026-01-16T14:43:00+00:00",
-            "Creator": "document-merge-service",
-            "ModDate": "2026-01-16T14:43:00+00:00",
+            "op": "set-metadata",
+            "creationDate": "D:20260116144300+00'00'",
+            "creator": "document-merge-service",
+            "modDate": "D:20260116144300+00'00'",
         }
-        assert "pdfa" not in data
-        assert data["pdfua"] == "false"
-        assert data["flatten"] == "false"
+        assert len(stages) == 1
+        assert "nativePdfua" not in data
         assert data["exportFormFields"] == "true"
+
+
+@pytest.mark.parametrize(
+    "metadata,error",
+    [
+        ({"invalid": "value"}, "Unsupported Gotenberg PDF metadata key: invalid"),
+        (
+            {"CreationDate": "D:20250101120000Z", "creationdate": "D:20250102120000Z"},
+            "Duplicate Gotenberg PDF metadata key: creationdate",
+        ),
+    ],
+)
+def test_invalid_metadata(settings, metadata, error):
+    settings.GOTENBERG_PDF_METADATA = metadata
+
+    with pytest.raises(ImproperlyConfigured, match=error):
+        FileConverter.convert(b"contents", "test.docx")
 
 
 def test_incorrect_file_type(db, client):
