@@ -1,5 +1,12 @@
 # Changelog
 
+## 11.0.0 (22 December 2026)
+
+### Breaking
+
+* Gotenberg 9.x introduces new ways to convert to PDF, and is more strict about PDF metadata. Depending on deployment, you'll need to update your Gotenberg version as well and check the changed configurations (See MIGRATE.md for details).. ([`4d4fe45`](https://github.com/adfinis-sygroup/document-merge-service/commit/4d4fe455d65d4b282f6511eed803b694a53285d6))
+
+
 ## 10.2.0 (11 November 2026)
 
 ### Feature
