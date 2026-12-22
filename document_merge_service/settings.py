@@ -182,6 +182,7 @@ MEDIA_ROOT = env.str("MEDIA_ROOT", "")
 # https://code.djangoproject.com/ticket/32991
 MEDIA_URL = env.str("MEDIA_URL", "api/v1/template/")
 
+
 # django-storages S3 settings
 DMS_ENABLE_AT_REST_ENCRYPTION = env.bool("DMS_ENABLE_AT_REST_ENCRYPTION", False)
 S3_STORAGE_OPTIONS = {
@@ -219,6 +220,7 @@ if (
 GOTENBERG_HOST = env.str("GOTENBERG_HOST", default="http://gotenberg")
 GOTENBERG_PORT = env.int("GOTENBERG_PORT", default=3000)
 GOTENBERG_URL = f"{GOTENBERG_HOST}:{GOTENBERG_PORT}"
+GOTENBERG_TIMEOUT = env.float("GOTENBERG_TIMEOUT", default=30)
 
 GOTENBERG_EXPORT_FORM_FIELDS = env.bool("GOTENBERG_EXPORT_FORM_FIELDS", default=True)
 GOTENBERG_PDF_METADATA = env.dict("GOTENBERG_PDF_METADATA", default={})

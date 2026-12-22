@@ -1,3 +1,24 @@
+# Migration from v10 to v11
+
+In DMS version 11, the Gotenberg dependency has been upgraded from 8 to 9. If
+you run your own Gotenberg instance, upgrade it to 9 as well.
+
+Changes to be aware of:
+
+- The `PDFENGINES_DISABLE_ROUTES` environment variable has been renamed to
+  `PDF_DISABLE_ROUTES`.
+- `GOTENBERG_PDF_METADATA` keys are matched case-insensitively (e.g. both
+  `Author` and `author` work) and normalized to Gotenberg's required casing.
+  Only the standard PDF metadata fields are supported: `Author`, `Title`,
+  `Subject`, `Creator`, `Producer`, `Keywords`, `CreationDate`, `ModDate`.
+  Unsupported and duplicate keys are rejected. Custom date values must use the
+  PDF date format, such as `D:20250101120000Z`.
+- `GOTENBERG_PDF_A_FORMAT` additionally accepts `A1b`.
+- PDF/A and PDF/UA conversion now uses Gotenberg's native conformance
+  validation, which is stricter than the LibreOffice export used before.
+
+---
+
 # Migration from v5 to v6
 
 **Warning**
