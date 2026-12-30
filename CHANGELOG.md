@@ -1,5 +1,11 @@
 # Changelog
 
+## 11.1.0 (30 December 2026)
+
+### Feature
+
+* **conversion:** Support multiple PDF conversion engines and add Euro-Office support ([`3a45490`](https://github.com/adfinis/document-merge-service/commit/3a454907382b87d56408076f32d1b4fe9e1f624f))
+
 ## 11.0.0 (22 December 2026)
 
 ### Breaking
