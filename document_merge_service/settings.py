@@ -216,6 +216,14 @@ if (
         }
     STORAGES["default"]["OPTIONS"] = S3_STORAGE_OPTIONS
 
+PDF_CONVERSION_ENGINE = env.str("PDF_CONVERSION_ENGINE", default="gotenberg")
+
+# Euro-Office
+EURO_OFFICE_URL = env.str("EURO_OFFICE_URL", default="http://euro-office")
+EURO_OFFICE_TIMEOUT = env.float("EURO_OFFICE_TIMEOUT", default=30)
+EURO_OFFICE_LANGUAGE = env.str("EURO_OFFICE_LANGUAGE", default=None)
+EURO_OFFICE_PDF_A = env.bool("EURO_OFFICE_PDF_A", default=False)
+
 # Gotenberg
 GOTENBERG_HOST = env.str("GOTENBERG_HOST", default="http://gotenberg")
 GOTENBERG_PORT = env.int("GOTENBERG_PORT", default=3000)

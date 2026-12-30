@@ -1,6 +1,7 @@
 from io import BytesIO
 
 import pytest
+import requests
 import sentry_sdk
 from django.core.cache import cache
 from django.core.files.storage import DefaultStorage
@@ -51,6 +52,45 @@ def admin_client(db, admin_user):
     client = APIClient()
     client.force_authenticate(user=admin_user)
     return client
+
+
+@pytest.fixture
+def gotenberg_url(settings):
+    """Select Gotenberg and return its conversion URL for mocked requests."""
+    settings.PDF_CONVERSION_ENGINE = "gotenberg"
+    settings.GOTENBERG_URL = "http://gotenberg:8080"
+
+    return "http://gotenberg:8080/forms/libreoffice/convert"
+
+
+@pytest.fixture
+def euro_office_url(settings):
+    """Select Euro-Office and return its conversion URL for mocked requests."""
+    settings.PDF_CONVERSION_ENGINE = "euro-office"
+    settings.EURO_OFFICE_URL = "http://euro-office:8080"
+
+    return "http://euro-office:8080/cool/convert-to/pdf"
+
+
+def _require_pdf_engine(engine, health_url):
+    try:
+        requests.get(health_url, timeout=2)
+    except requests.ConnectionError:  # pragma: no cover
+        pytest.skip(f"{engine} is unavailable at {health_url}")
+
+
+@pytest.fixture
+def gotenberg_engine(settings):
+    settings.PDF_CONVERSION_ENGINE = "gotenberg"
+    _require_pdf_engine("gotenberg", f"{settings.GOTENBERG_URL}/health")
+
+
+@pytest.fixture
+def euro_office_engine(settings):
+    settings.PDF_CONVERSION_ENGINE = "euro-office"
+    _require_pdf_engine(
+        "euro-office", f"{settings.EURO_OFFICE_URL.rstrip('/')}/healthcheck"
+    )
 
 
 @pytest.fixture

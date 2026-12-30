@@ -3,9 +3,7 @@ import json
 import requests
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
-from django.http import HttpResponse
 from django.utils.timezone import now
-from rest_framework import status
 from rest_framework.exceptions import ValidationError
 
 PDF_A_PROFILES = {
@@ -73,60 +71,51 @@ def _stages(metadata, profiles, flatten):
     return stages
 
 
-class FileConverter:
-    @staticmethod
-    def convert(file_contents, filename, raise_on_residual=True):
-        timestamp = now()
+def convert(file_contents, filename, *, raise_on_residual=True, **kwargs):
+    timestamp = now()
 
-        metadata = {
-            "creator": "document-merge-service",
-            "creationDate": _pdf_date(timestamp),
-            "modDate": _pdf_date(timestamp),
-            **_metadata(settings.GOTENBERG_PDF_METADATA),
-        }
+    metadata = {
+        "creator": "document-merge-service",
+        "creationDate": _pdf_date(timestamp),
+        "modDate": _pdf_date(timestamp),
+        **_metadata(settings.GOTENBERG_PDF_METADATA),
+    }
 
-        profiles = []
-        if settings.GOTENBERG_PDF_A_FORMAT:
-            profiles.append(PDF_A_PROFILES[settings.GOTENBERG_PDF_A_FORMAT])
+    profiles = []
+    if settings.GOTENBERG_PDF_A_FORMAT:
+        profiles.append(PDF_A_PROFILES[settings.GOTENBERG_PDF_A_FORMAT])
 
-        if settings.GOTENBERG_PDF_UA:
-            profiles.append("PDF/UA-1")
+    if settings.GOTENBERG_PDF_UA:
+        profiles.append("PDF/UA-1")
 
-        form_data = {
-            "exportFormFields": "true"
-            if settings.GOTENBERG_EXPORT_FORM_FIELDS
-            else "false",
-            "stages": json.dumps(
-                _stages(
-                    metadata,
-                    profiles,
-                    settings.GOTENBERG_PDF_FLATTEN,
-                )
-            ),
-        }
-        if settings.GOTENBERG_PDF_UA:
-            form_data["nativePdfua"] = "PDF/UA-1"
-
-        try:
-            result = requests.post(
-                f"{settings.GOTENBERG_URL}/forms/libreoffice/convert",
-                data=form_data,
-                files={"files": (filename, file_contents)},
-                timeout=settings.GOTENBERG_TIMEOUT,
+    form_data = {
+        "exportFormFields": "true"
+        if settings.GOTENBERG_EXPORT_FORM_FIELDS
+        else "false",
+        "stages": json.dumps(
+            _stages(
+                metadata,
+                profiles,
+                settings.GOTENBERG_PDF_FLATTEN,
             )
-            result.raise_for_status()
+        ),
+    }
+    if settings.GOTENBERG_PDF_UA:
+        form_data["nativePdfua"] = "PDF/UA-1"
 
-            residual = int(result.headers.get("Gotenberg-Remediation-Residual", 0))
-            if raise_on_residual and residual > 0:
-                raise ValidationError(
-                    f"Failed to convert {filename} to a PDF: "
-                    f"{residual} PDF conformance violations remain"
-                )
+    result = requests.post(
+        f"{settings.GOTENBERG_URL}/forms/libreoffice/convert",
+        data=form_data,
+        files={"files": (filename, file_contents)},
+        timeout=settings.GOTENBERG_TIMEOUT,
+    )
+    result.raise_for_status()
 
-            return HttpResponse(
-                content=result.content,
-                status=status.HTTP_200_OK,
-                content_type="application/pdf",
-            )
-        except requests.RequestException as exc:
-            raise ValidationError(f"Failed to convert {filename} to a PDF") from exc
+    residual = int(result.headers.get("Gotenberg-Remediation-Residual", 0))
+    if raise_on_residual and residual > 0:
+        raise ValidationError(
+            f"Failed to convert {filename} to a PDF: "
+            f"{residual} PDF conformance violations remain"
+        )
+
+    return result.content

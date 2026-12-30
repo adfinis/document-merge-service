@@ -58,7 +58,7 @@ jobs:
         run: |
           echo "UID=$(id --user)" > .env
       - name: Build docker containers
-        run: docker compose up -d --build
+        run: docker compose --profile all-engines up -d --build --wait
       - name: Run pytest
         run: docker compose exec -T document-merge-service pytest --no-cov-on-fail --cov --create-db -vv
 

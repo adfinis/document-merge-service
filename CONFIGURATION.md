@@ -31,7 +31,56 @@ can be used.
 - `DATABASE_USER`: Username to use when connecting to the database
 - `DATABASE_PASSWORD`: Password to use when connecting to database
 
-## Gotenberg
+## PDF conversion
+
+`PDF_CONVERSION_ENGINE` selects the service for both direct conversion and
+template merges with `convert=pdf`. It defaults to `gotenberg`.
+
+### PDF conversion feature matrix
+
+The table covers the features available through DMS. Each engine has its own
+settings (`GOTENBERG_*` or `EURO_OFFICE_*`). Switching engines does not carry
+over settings such as PDF metadata overrides or conformance requirements.
+
+| Feature                                                     | Gotenberg                  | Euro-Office                      |
+| ----------------------------------------------------------- | -------------------------- | -------------------------------- |
+| Preserve DOCX author, title, subject and keywords           | Yes, unless overridden     | Yes                              |
+| Override PDF metadata                                       | Yes                        | No                               |
+| Default PDF creator                                         | `document-merge-service`   | Euro-Office and its version      |
+| PDF creation and modification timestamps                    | Set by DMS                 | Set by Euro-Office               |
+| PDF/A export                                                | Yes                        | Yes                              |
+| Select PDF/A conformance level                              | `A1a`, `A1b`, `A2b`, `A3b` | No, the engine chooses the level |
+| PDF/UA export                                               | Yes                        | No                               |
+| Configure interactive form field export                     | Yes                        | No                               |
+| Flatten form fields and annotations                         | Yes                        | No                               |
+| Remediate PDF/A and PDF/UA violations                       | Yes                        | No                               |
+| Reject PDFs with remaining violations (`raise_on_residual`) | Yes, by default            | No                               |
+| Configure conversion locale                                 | No                         | Yes                              |
+
+### Euro-Office
+
+```dotenv
+PDF_CONVERSION_ENGINE=euro-office
+EURO_OFFICE_URL=http://euro-office
+EURO_OFFICE_TIMEOUT=30
+EURO_OFFICE_PDF_A=false
+```
+
+The URL and timeout above are the defaults. DMS appends `/cool/convert-to/pdf`
+to the base URL. The timeout is in seconds for both connection and read operations.
+
+Set `EURO_OFFICE_LANGUAGE` to a locale such as `de-CH` or `fr-CH` to pass it
+as the `lang` parameter during conversion. If unset or empty, DMS omits
+`lang` and Euro-Office uses its default locale.
+
+Set `EURO_OFFICE_PDF_A=true` to request PDF/A export (default: `false`).
+Euro-Office chooses the conformance level. The image pinned in the development
+Compose setup declares PDF/A-2a. DMS does not validate conformance.
+
+Euro-Office returns the PDF directly. Gotenberg settings, including metadata,
+form options and PDF/A or PDF/UA remediation, do not apply to this engine.
+
+### Gotenberg
 
 Gotenberg runs separately in a container. You can configure the connection using the following env variables:
 

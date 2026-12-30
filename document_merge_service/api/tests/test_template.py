@@ -18,6 +18,7 @@ from document_merge_service.api.authentication import AnonymousUser
 from document_merge_service.api.data import django_file
 
 from .. import models, serializers
+from . import PDF_ENGINE_FIXTURES
 
 
 def get_filename_from_response(response):
@@ -669,9 +670,11 @@ def test_validate_expression(
     "template__engine,template__template",
     [(models.Template.DOCX_TEMPLATE, django_file("docx-template.docx"))],
 )
+@pytest.mark.parametrize("engine_fixture", PDF_ENGINE_FIXTURES)
 def test_template_merge_as_pdf(
-    db, settings, client, mock_filefield_name_validation, template
+    db, client, mock_filefield_name_validation, template, request, engine_fixture
 ):
+    request.getfixturevalue(engine_fixture)
     url = reverse("template-merge", args=[template.pk])
 
     response = client.post(
@@ -695,9 +698,9 @@ def test_template_merge_as_pdf(
         (False, status.HTTP_200_OK),
     ],
 )
-def test_template_merge_remediation_residual(
+def test_template_merge_gotenberg_remediation_residual(
     db,
-    settings,
+    gotenberg_url,
     client,
     mock_filefield_name_validation,
     requests_mock,
@@ -706,7 +709,7 @@ def test_template_merge_remediation_residual(
     expected_status,
 ):
     requests_mock.post(
-        f"{settings.GOTENBERG_URL}/forms/libreoffice/convert",
+        gotenberg_url,
         headers={"Gotenberg-Remediation-Residual": "2"},
         content=django_file("test-pdf.pdf").read(),
     )

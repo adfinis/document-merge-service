@@ -3,12 +3,15 @@ import json
 
 import pytest
 from django.core.exceptions import ImproperlyConfigured
+from django.core.files.uploadhandler import MemoryFileUploadHandler
 from django.http.multipartparser import MultiPartParser
 from django.urls import reverse
 from rest_framework import status
 
 from document_merge_service.api.data import django_file
 from document_merge_service.api.file_converter import FileConverter
+
+from . import PDF_ENGINE_URL_FIXTURES
 
 
 def parse_request(request):
@@ -18,14 +21,9 @@ def parse_request(request):
             "CONTENT_LENGTH": request.headers["content-length"],
         },
         io.BytesIO(request.body),
-        [],
+        [MemoryFileUploadHandler()],
         "utf-8",
     ).parse()
-
-
-@pytest.fixture
-def gotenberg_url(settings):
-    return f"{settings.GOTENBERG_URL}/forms/libreoffice/convert"
 
 
 @pytest.mark.freeze_time("2026-01-16 14:43")
@@ -114,6 +112,51 @@ def test_convert(
 
 
 @pytest.mark.parametrize(
+    "language,pdf_a,expected_data",
+    [
+        (None, False, {}),
+        (None, True, {"PDFVer": "PDF/A"}),
+        ("de-CH", False, {"lang": "de-CH"}),
+        ("fr-CH", True, {"lang": "fr-CH", "PDFVer": "PDF/A"}),
+    ],
+)
+def test_euro_office_conversion(
+    db, client, settings, euro_office_url, requests_mock, language, pdf_a, expected_data
+):
+    settings.EURO_OFFICE_LANGUAGE = language
+    settings.EURO_OFFICE_PDF_A = pdf_a
+    settings.EURO_OFFICE_TIMEOUT = 12.5
+    pdf = django_file("test-pdf.pdf").read()
+    requests_mock.post(euro_office_url, content=pdf)
+    document = django_file("docx-template.docx")
+
+    response = client.post(
+        reverse("convert"),
+        data={"file": document.file, "target_format": "pdf"},
+        format="multipart",
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response["Content-Type"] == "application/pdf"
+    assert response.content == pdf
+    request = requests_mock.last_request
+    assert request.timeout == 12.5
+    data, files = parse_request(request)
+    assert data.dict() == expected_data
+    assert files["data"].name == document.name
+    assert files["data"].read() == django_file(document.name).read()
+
+
+def test_unknown_conversion_engine(settings):
+    settings.PDF_CONVERSION_ENGINE = "unknown"
+
+    with pytest.raises(
+        ImproperlyConfigured, match="Unknown PDF_CONVERSION_ENGINE: unknown"
+    ):
+        FileConverter.convert(b"contents", "test.docx")
+
+
+@pytest.mark.parametrize(
     "metadata,error",
     [
         ({"invalid": "value"}, "Unsupported Gotenberg PDF metadata key: invalid"),
@@ -123,7 +166,7 @@ def test_convert(
         ),
     ],
 )
-def test_invalid_metadata(settings, metadata, error):
+def test_invalid_metadata(settings, gotenberg_url, metadata, error):
     settings.GOTENBERG_PDF_METADATA = metadata
 
     with pytest.raises(ImproperlyConfigured, match=error):
@@ -140,12 +183,32 @@ def test_incorrect_file_type(db, client):
     assert response.status_code == status.HTTP_400_BAD_REQUEST
 
 
+@pytest.mark.parametrize("url_fixture", PDF_ENGINE_URL_FIXTURES)
 @pytest.mark.parametrize(
-    "gotenberg_status",
-    [status.HTTP_400_BAD_REQUEST, status.HTTP_502_BAD_GATEWAY],
+    "status_code", [status.HTTP_400_BAD_REQUEST, status.HTTP_502_BAD_GATEWAY]
 )
-def test_gotenberg_error(db, client, gotenberg_url, requests_mock, gotenberg_status):
-    requests_mock.post(gotenberg_url, status_code=gotenberg_status)
+def test_conversion_http_error(
+    db, client, request, url_fixture, requests_mock, status_code
+):
+    engine_url = request.getfixturevalue(url_fixture)
+    requests_mock.post(engine_url, status_code=status_code)
+
+    response = client.post(
+        reverse("convert"),
+        data={"file": django_file("docx-template.docx").file, "target_format": "pdf"},
+        format="multipart",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert response.json() == ["Failed to convert docx-template.docx to a PDF"]
+
+
+def test_euro_office_rejects_non_pdf_response(
+    db, client, euro_office_url, requests_mock
+):
+    requests_mock.post(
+        euro_office_url, status_code=status.HTTP_200_OK, text="Conversion failed"
+    )
 
     response = client.post(
         reverse("convert"),

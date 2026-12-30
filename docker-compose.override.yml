@@ -18,6 +18,19 @@ services:
       ]
     environment:
       - ENV=dev
+      - PDF_CONVERSION_ENGINE
+
+  euro-office:
+    profiles: [all-engines]
+    image: ghcr.io/euro-office/documentserver@sha256:2fadc1b3dc99250d6576fc0c0f34349db6725b752b08e91db9831fbb803fc5c2
+    environment:
+      - WOPI_ENABLED=true
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost/healthcheck | grep -qx true"]
+      interval: 5s
+      timeout: 3s
+      start_period: 2m
+      retries: 6
 
   gotenberg:
     image: gotenberg/gotenberg:9.16.0-libreoffice@sha256:688e1574bc4506aef9d4b9dafbbbbdee33f5e6e8b8684e212559675f67a38467
