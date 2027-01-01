@@ -22,7 +22,7 @@ services:
 
   euro-office:
     profiles: [all-engines]
-    image: ghcr.io/euro-office/documentserver@sha256:2fadc1b3dc99250d6576fc0c0f34349db6725b752b08e91db9831fbb803fc5c2
+    image: ghcr.io/euro-office/documentserver@sha256:cf72abbbd8a1b2ab0516eb5f5a486c826debe763e1b73cf287d332443d03e486
     environment:
       - WOPI_ENABLED=true
     healthcheck:
