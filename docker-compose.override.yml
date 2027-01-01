@@ -33,7 +33,7 @@ services:
       retries: 6
 
   gotenberg:
-    image: gotenberg/gotenberg:9.16.0-libreoffice@sha256:688e1574bc4506aef9d4b9dafbbbbdee33f5e6e8b8684e212559675f67a38467
+    image: gotenberg/gotenberg:9.18.0-libreoffice@sha256:793b703bd3f82a99c35fea8bb34b65da96aa471123cec279176e350b303d9bfd
     environment:
       - CHROMIUM_DISABLE_ROUTES=true
       - PDF_DISABLE_ROUTES=true
